@@ -1,78 +1,72 @@
-# AI-Powered-Agri-Assistant-Agentic-AI-Day-2025
-"World’s first AI-powered Agri assistant that listens, sees, speaks, and guides farmers in their local  language—like a personal expert in their pocket."
-dea Brief  
-In rural India, a farmer noticing yellow patches on crops may face days of uncertainty — is it a pest, disease, or nutrition problem?  
-Access to expert help is delayed. Existing solutions are text-heavy, in English, and inaccessible for low-literacy users.
+# Farmwork: crop help in Kannada, by voice
 
-**Project Kisan** solves this with a mobile, AI-powered assistant tailored to rural needs:
-- Take a photo of the crop  
-- Speak in native language  
-- Get instant diagnosis and guidance — all via a voice-first, low-bandwidth interface  
+A farmer in Karnataka sees yellow patches on a crop. Expert help is far away, and most advice is written in English.
+With Farmwork, the farmer taps one button, says what they see in Kannada, and hears a clear answer with its source.
 
-> "It listens, sees, speaks — and solves, just like an expert in their pocket."
+The idea won **Google Agentic AI Day 2025**. That hackathon prototype was not published. This repository is a new, smaller open version, built with AI coding assistance.
 
----
+## What it does
 
-##  Opportunities  
-- **Agricultural Knowledge Gap:** Scattered, complex data not in local languages  
-- **Lack of Personalized Tools:** No contextual, intelligent, multimodal tools  
-- **Smartphone Adoption:** >70% rural farmers have smartphones — but not the right tools  
+- Listens and speaks in **Kannada and English**, using the browser's own voice support
+- Covers rice, tomato and banana diseases, plus nitrogen and iron shortage
+- Answers **only** from a small knowledge file, and shows the source of every answer
+- Asks a question back when two problems look alike
+- Says "I'm not sure" instead of guessing, and gives the free Kisan Call Centre number
+- Never gives pesticide names or doses
 
----
+## Run it
 
-## Unique Selling Proposition (USP)  
-> _World’s first AI-powered agri-assistant that listens, sees, speaks, and guides farmers in their local language — like a personal expert in their pocket._
+```bash
+pip install -r requirements.txt
+uvicorn farmwork.app:app
+```
 
-| Feature | Existing Apps | Project Kisan |
-|--------|----------------|---------------|
-| **Diagnosis** | Text/image only | Real-time crop image + voice |
-| **Voice Interface** | Limited | Full Kannada/dialect support |
-| **Govt. Schemes** | PDFs/Text | Gemini-powered dynamic info |
-| **Market Advice** | Raw data | Smart “Sell or Wait” insights |
-| **Offline Support** | Rare | PWA, rural network-ready |
-| **Personalization** | Generic | Learns crop, soil, region |
+Open http://127.0.0.1:8000. Voice works best in Chrome. No API key is needed.
 
----
+## How it works
 
-## Key Features  
-1. **Voice-First, Multilingual:** Farmers interact in native languages  
-2. **Multimodal AI Input:** Combines voice + images for accurate diagnosis  
-3. **Contextual Q&A:** Smart follow-up questions to refine results  
-4. **Tailored Recommendations:** Personalized, actionable guidance  
-5. **Rural-Ready UX:** Designed for low-end phones + low bandwidth  
-6. **Self-Improving System:** Learns continuously via user interactions  
+```mermaid
+flowchart LR
+  A[Farmer speaks] --> B[Browser turns speech into text]
+  B --> C{Asks about pesticide?}
+  C -- yes --> H[Kisan Call Centre]
+  C -- no --> D[Search the knowledge file]
+  D --> E{Clear match?}
+  E -- no --> H
+  E -- two close matches --> F[Ask a question back]
+  E -- yes --> G[Steps and sources, spoken aloud]
+```
 
----
+**Why no large language model?** Wrong farming advice can cost a family its season. Every sentence here is written in advance and can be checked. A language model could later reword questions, but should not invent advice.
 
-##  Technology Stack  
+**Why character n-grams?** Kannada joins endings to words, and speech recognition misspells them. Matching parts of words handles both, with no model to download.
 
-| Capability | Technology Used |
-|------------|------------------|
-| **Crop Diagnosis** | Vertex AI Vision + Gemini Multimodal |
-| **Voice I/O** | Google Cloud Speech-to-Text & Text-to-Speech |
-| **UI/UX** | Android App (or PWA) for rural devices |
-| **Location Mapping** | Google Maps API (for nearby mandis) |
-| **Agent Orchestration** | Vertex AI Agent Builder |
-| **Infrastructure** | Firebase, Cloud Storage, Cloud Run APIs |
+## Results
 
----
+| Test set | Correct |
+|---|---|
+| 24 questions used while building | 24 of 24 |
+| 16 new questions written afterwards | 15 of 16 |
 
-##  Research References  
-- [IEEE (2025): Multilingual AI plant diagnosis](https://ieeexplore.ieee.org/document/10962713)  
-- [IEEE PlantMed (2024): Chatbot plant assistant](https://ieeexplore.ieee.org/document/11026485)  
-- [Springer (2019): Banana pest CNN model](https://link.springer.com/article/10.1186/s13007-019-0475-z)  
-- [ResearchGate (2024): Survey on AI in Agriculture](https://researchgate.net/publication/379837071)  
-- [Plantix App](https://plantix.net) – Image-only app, lacks voice  
-- [Agmarknet](https://agmarknet.gov.in) – Govt. mandi pricing  
-- [Kisan Suvidha](https://farmer.gov.in/kisansuvidha) – Govt. info, English-centric  
+The one miss was a short Kannada question about iron shortage. The assistant said it was not sure, which is the safe way to fail. These sets are small and were written by the developers, so they show that the rules work, not how accurate it is in a real field.
 
----
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
 
-##  Architecture Diagram  
-*(Insert your architecture diagram here – image or link)*
+## Limits
 
----
+- It has not been tested with farmers, or checked by an agriculture officer or a Kannada language reviewer
+- It works from words only, not photos
+- Browser speech recognition may send audio to the browser's maker
 
+## Next
 
+1. Test with five farmers and record where it fails
+2. Add ragi, sugarcane and coconut
+3. Add photo questions, with the same "not sure" rule
 
-> Built with to empower every farmer in India.  
+## Sources
+
+Every entry in [`data/knowledge.json`](data/knowledge.json) links to its source, including TNAU, ICAR, FAO and university extension services.

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farmwork</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:20px/1.5 "Noto Sans Kannada","Nirmala UI",system-ui,sans-serif;background:#fffdf4;color:#1d2a12}
+header{background:#2f6b1f;color:#fff;padding:26px 20px}header h1{margin:0;font-size:34px}header p{margin:4px 0 0}
+main,header>div{max-width:720px;margin:auto}main{padding:22px 20px 60px}
+button,textarea{font:inherit;border-radius:14px}button{cursor:pointer;border:0;padding:14px 20px;min-height:56px;background:#e8efdc;color:inherit}
+#mic{width:100%;background:#f2b705;font-size:26px;font-weight:700;padding:26px}#mic.on{background:#d63d1e;color:#fff}
+.row{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap}[aria-pressed=true]{background:#2f6b1f;color:#fff}
+textarea{width:100%;border:2px solid #b9c8a4;padding:12px;background:#fff}#send{background:#2f6b1f;color:#fff}
+#out{margin-top:24px;border-left:0;background:#fff;border-radius:16px;padding:20px}#out:empty{display:none}#out li{margin:8px 0}.src{font-size:16px}
+:focus-visible{outline:4px solid #1a63c9;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div><h1>Farmwork</h1><p>ನಿಮ್ಮ ಬೆಳೆಯ ಸಮಸ್ಯೆ ಹೇಳಿ. Tell me what is wrong with your crop.</p></div></header>
+<main>
+<div class="row"><button id="kn" aria-pressed="true">ಕನ್ನಡ</button><button id="en" aria-pressed="false">English</button></div>
+<button id="mic">ಮಾತನಾಡಿ</button>
+<p id="micnote" hidden></p>
+<form><p><label for="q" id="lab">ಅಥವಾ ಬರೆಯಿರಿ</label></p><textarea id="q" rows="3" maxlength="500"></textarea>
+<div class="row"><button id="send">ಕೇಳಿ</button></div></form>
+<section id="out" aria-live="polite"></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const UI = {
+  kn: {mic: 'ಮಾತನಾಡಿ', on: 'ಕೇಳುತ್ತಿದ್ದೇನೆ', lab: 'ಅಥವಾ ಬರೆಯಿರಿ', send: 'ಕೇಳಿ', src: 'ಮೂಲ', no: 'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಧ್ವನಿ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ದಯವಿಟ್ಟು ಬರೆಯಿರಿ.', err: 'ಸಂಪರ್ಕ ಸಿಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', code: 'kn-IN'},
+  en: {mic: 'Speak', on: 'Listening', lab: 'Or type here', send: 'Ask', src: 'Source', no: 'Voice does not work in this browser. Please type instead.', err: 'Could not connect. Please try again.', code: 'en-IN'}
+};
+let lang = 'kn';
+function setLang(l) {
+  lang = l;
+  for (const k of ['kn', 'en']) $(k).setAttribute('aria-pressed', k === l);
+  $('mic').textContent = UI[l].mic; $('lab').textContent = UI[l].lab; $('send').textContent = UI[l].send;
+}
+$('kn').onclick = () => setLang('kn');
+$('en').onclick = () => setLang('en');
+
+function show(r) {
+  const out = $('out'); out.replaceChildren();
+  const add = (tag, text, to = out) => { const e = document.createElement(tag); e.textContent = text; to.append(e); return e; };
+  add('p', r.text);
+  if (r.steps.length) { const ol = add('ol', ''); r.steps.forEach(s => add('li', s, ol)); }
+  r.sources.forEach(s => { const p = add('p', UI[r.lang].src + ': '); p.className = 'src'; const a = add('a', s.title, p); a.href = s.url; a.rel = 'noopener'; });
+  if (window.speechSynthesis) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance([r.text, ...r.steps].join(' ')); u.lang = UI[r.lang].code; speechSynthesis.speak(u);
+  }
+}
+async function ask() {
+  const question = $('q').value.trim(); if (question.length < 2) return;
+  try {
+    const res = await fetch('/ask', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question})});
+    if (!res.ok) throw 0; show(await res.json());
+  } catch { $('out').textContent = UI[lang].err; }
+}
+document.querySelector('form').onsubmit = e => { e.preventDefault(); ask(); };
+
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+$('mic').onclick = () => {
+  if (!Speech) { $('micnote').hidden = false; $('micnote').textContent = UI[lang].no; return; }
+  const r = new Speech(); r.lang = UI[lang].code;
+  $('mic').classList.add('on'); $('mic').textContent = UI[lang].on;
+  r.onresult = e => { $('q').value = e.results[0][0].transcript; ask(); };
+  r.onend = () => { $('mic').classList.remove('on'); $('mic').textContent = UI[lang].mic; };
+  r.start();
+};
+</script>
+</body>
+</html>
